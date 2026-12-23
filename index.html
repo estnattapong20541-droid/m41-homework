@@ -97,7 +97,6 @@ label input,label textarea{display:block;width:100%;min-height:50px;border:1.500
 #see .art :focus-visible{outline-color:var(--navy)}
 #see .body{padding:20px 24px 24px}
 #see .note{margin-top:14px;white-space:pre-line;overflow-wrap:anywhere}
-.meter{height:10px;border-radius:5px;background:var(--line);overflow:hidden;margin:18px 0 6px}.meter i{display:block;height:100%;background:var(--key);border-radius:5px}
 #see .key{width:100%;min-height:52px;margin-top:20px}
 #see .own{display:flex;justify-content:center;margin-top:6px}
 #gate{max-width:440px;padding-block:60px}#gate p{margin:8px 0 18px}
@@ -146,7 +145,7 @@ const plus = n => { const d = new Date(); d.setHours(0,0,0,0); d.setDate(d.getDa
 const short = d => d.toLocaleDateString('th-TH', { day:'numeric', month:'short' });
 const away = s => Math.round((day(s) - day(plus(0))) / 864e5);
 
-const S = { tasks: [], mine: {}, count: {}, total: 0, me: null, subject: '', see: null, editing: null, day: '', month: '' };
+const S = { tasks: [], mine: {}, count: {}, me: null, subject: '', see: null, editing: null, day: '', month: '' };
 let store, ready = false, demo = false;
 
 /* ---------- โหมดตัวอย่าง ---------- */
@@ -166,7 +165,7 @@ function demoStore(on) {
     on.tasks(data.tasks);
     const count = {};
     data.tasks.forEach(t => count[t.id] = (t.c || 0) + (data.mine[t.id] ? 1 : 0));
-    on.progress({ mine: data.mine, count, total: 36 });
+    on.progress({ mine: data.mine, count });
   };
   const write = () => { mem = data; try { localStorage.setItem(KEY, JSON.stringify(data)); } catch {} push(); };
   data = read() || seed();
@@ -204,7 +203,8 @@ function render() {
   $('subs').innerHTML = [...new Set([...names, ...SUBJECTS])].map(n => `<option value="${esc(n)}">`).join('');
   $('seg').innerHTML = [['list','รายการงาน'],['calendar','ปฏิทิน']].map(([n, l]) => `<button data-k="v${n}" data-view="${n}" ${pressed(n === v)}>${l}</button>`).join('');
   $('v-list').hidden = v !== 'list'; $('v-calendar').hidden = v !== 'calendar';
-  $('foot').innerHTML = demo ? 'โหมดตัวอย่าง งานที่เห็นเป็นข้อมูลสมมติและเก็บอยู่ในเครื่องนี้เท่านั้น' : `${esc(S.me.name)}${S.me.admin ? ' (แอดมิน)' : ''} <button id="out">ออกจากระบบ</button>`;
+  $('foot').innerHTML = demo ? 'โหมดตัวอย่าง งานที่เห็นเป็นข้อมูลสมมติและเก็บอยู่ในเครื่องนี้เท่านั้น' : S.me.anon ? 'งานที่ติ๊กไว้จำอยู่ในเครื่องนี้ <button id="g">เข้าด้วย Google</button> ถ้าอยากให้ตามไปทุกเครื่อง'
+    : `${esc(S.me.name)}${S.me.admin ? ' (แอดมิน)' : ''} <button id="out">ออกจากระบบ</button>`;
   hero(); v === 'list' ? list(names) : calendar(); if ($('see').open) see();
   if (k) document.querySelector(`[data-k="${CSS.escape(k)}"]`)?.focus();
 }
@@ -263,10 +263,10 @@ function row(t) {
 function see() {
   const t = S.tasks.find(t => t.id === S.see);
   if (!t) return $('see').close();
-  const c = Math.min(S.count[t.id] || 0, S.total), id = esc(t.id), yes = !open(t), can = demo || t.by === S.me.uid || S.me.admin;
+  const c = S.count[t.id] || 0, id = esc(t.id), yes = !open(t), can = demo || t.by === S.me.uid || S.me.admin;
   $('see').innerHTML = `<div class="art" style="background:${artOf(t.subject)[1]}">${art(t.subject)}<button data-k="sc" data-close aria-label="ปิด">${icon('close')}</button></div>
   <div class="body"><h2 id="st">${esc(t.title)}</h2><p class="quiet">${esc(t.subject)}, ${dateText(t.due)}${yes ? '' : ` (${whenText(away(t.due))})`}</p>${t.detail ? `<p class="note">${esc(t.detail)}</p>` : ''}
-  <div class="meter"><i style="width:${S.total ? c / S.total * 100 : 0}%"></i></div><p class="quiet">เสร็จแล้ว ${c} จาก ${S.total} คน</p>
+  <p class="quiet" style="margin-top:14px">${c ? `ทำเสร็จแล้ว ${c} คน` : 'ยังไม่มีใครทำเสร็จ'}</p>
   <button class="key" data-k="sd" data-done="${id}">${yes ? 'ยังไม่เสร็จ เอากลับไปทำต่อ' : 'ทำเสร็จแล้ว'}</button>
   ${can ? `<div class="own"><button data-k="se" data-edit="${id}">แก้ไข</button><button data-k="sx" data-del="${id}">ลบ</button></div>` : ''}</div>`;
 }
@@ -326,6 +326,7 @@ document.addEventListener('click', e => {
   const d = b.dataset, find = id => S.tasks.find(t => t.id === id);
   if ('add' in d) openForm(null, view() === 'calendar' ? { subject: '', title: '', detail: '', due: S.day } : null);
   else if (b.id === 'out') store.signOut();
+  else if (b.id === 'g') google();
   else if (d.view) location.hash = d.view === 'list' ? 'todo' : d.view;
   else if ('close' in d) $('see').close();
   else if (d.see) { S.see = d.see; see(); $('see').showModal(); }
@@ -343,6 +344,10 @@ document.addEventListener('click', e => {
 });
 
 /* ---------- เข้าสู่ระบบ ---------- */
+const google = () => store.google().catch(e => {
+  if (/popup-closed|cancelled-popup/.test(e.code)) return;
+  console.error(e); toast('เข้าด้วย Google ไม่สำเร็จ ถ้าเปิดจากแอป LINE ให้เปิดลิงก์นี้ใน Chrome หรือ Safari');
+});
 function gate(state) {
   ready = state === 'ready';
   $('app').hidden = $('add').hidden = $('hero').hidden = !ready;
@@ -352,15 +357,14 @@ function gate(state) {
   $('live').textContent = '';
   const g = $('gate');
   if (state === 'signin') {
-    g.innerHTML = '<h2>เข้าสู่ระบบเพื่อดูงานของห้อง</h2><p>ใช้บัญชี Google ของคุณ งานที่ติ๊กไว้จะตามไปทุกเครื่องที่เข้าด้วยบัญชีเดียวกัน</p><button class="key">เข้าสู่ระบบด้วย Google</button>';
-    g.querySelector('button').onclick = () => store.signIn().catch(e => { console.error(e); toast('เข้าสู่ระบบไม่สำเร็จ ถ้าเปิดจากแอป LINE ให้เปิดลิงก์นี้ใน Chrome หรือ Safari'); });
+    g.innerHTML = '<h2>เข้าสู่ระบบเพื่อดูงานของห้อง</h2><p>ใช้บัญชี Google ของคุณ</p><button class="key" id="g">เข้าสู่ระบบด้วย Google</button>';
   } else if (state === 'join') {
-    g.innerHTML = '<form><h2>ใส่รหัสห้อง</h2><p>ขอรหัสจากคนดูแลเว็บของห้อง ใส่ครั้งเดียวพอ</p><label>รหัสห้อง<input id="code" required autocomplete="off"></label><div class="row"><button type="button" id="out">ใช้บัญชีอื่น</button><button class="key">เข้าห้อง</button></div></form>';
-    g.firstChild.onsubmit = e => { e.preventDefault(); store.join($('code').value.trim()).catch(e => { console.error(e); toast(e.code === 'permission-denied' ? 'รหัสห้องไม่ถูกต้อง' : why(e)); }); };
+    g.innerHTML = '<form><h2>ใส่รหัสห้อง</h2><p>ถ้าเปิดจากลิงก์ที่แชร์ในห้อง จะไม่ต้องใส่รหัส ลองขอลิงก์จากเพื่อนได้</p><label>รหัสห้อง<input id="code" required autocomplete="off"></label><div class="row"><button type="button" id="g">เข้าด้วย Google</button><button class="key">เข้าห้อง</button></div></form>';
+    g.firstChild.onsubmit = e => { e.preventDefault(); run(store.join($('code').value.trim())); };
   } else g.innerHTML = '<p>กำลังโหลดงานของห้อง</p>';
 }
 const on = {
-  state(s, me) { if (me) S.me = me; gate(s); if (s === 'ready') { $('live').textContent = demo ? 'โหมดตัวอย่าง' : 'กำลังเชื่อมต่อ'; render(); } },
+  state(s, me, note) { if (note) toast(note); if (me) S.me = me; gate(s); if (s === 'ready') { $('live').textContent = demo ? 'โหมดตัวอย่าง' : 'กำลังเชื่อมต่อ'; render(); } },
   tasks(t) { S.tasks = t; render(); },
   progress(p) { Object.assign(S, p); render(); },
   live(ok) { $('live').textContent = ok ? 'อัปเดตสด' : 'ออฟไลน์ กำลังเชื่อมต่อใหม่'; },
