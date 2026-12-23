@@ -1,0 +1,58 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    // เปลี่ยน 2 ค่านี้ก่อนกด Publish
+    function adminEmail() { return 'ADMIN_EMAIL'; }
+    function classCode()  { return 'CLASS_CODE'; }
+
+    function signedIn() { return request.auth != null; }
+    function isAdmin() {
+      return signedIn() && request.auth.token.email == adminEmail()
+        && request.auth.token.email_verified == true;
+    }
+    function isMember() {
+      return signedIn() && exists(/databases/$(db)/documents/members/$(request.auth.uid));
+    }
+    function validTask(t) {
+      return t.keys().hasOnly(['subject', 'title', 'detail', 'due', 'by', 'byName', 'createdAt'])
+        && t.subject is string && t.subject.size() > 0 && t.subject.size() <= 40
+        && t.title is string && t.title.size() > 0 && t.title.size() <= 120
+        && t.detail is string && t.detail.size() <= 1000
+        && t.due is string && t.due.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && t.by is string && t.byName is string && t.byName.size() <= 60
+        && t.createdAt is number;
+    }
+
+    // เข้าห้องได้เมื่อใส่รหัสห้องถูก
+    match /members/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['code'])
+        && request.resource.data.code == classCode();
+      allow delete: if isAdmin();
+    }
+
+    // หน้าเว็บใช้ถามว่าคนนี้เป็นแอดมินไหม
+    match /admin/check { allow get: if isAdmin(); }
+
+    // สมาชิกทุกคนเพิ่มงานได้ แก้และลบได้เฉพาะคนเพิ่มกับแอดมิน
+    match /tasks/{id} {
+      allow read: if isMember();
+      allow create: if isMember() && validTask(request.resource.data)
+        && (request.resource.data.by == request.auth.uid || isAdmin());
+      allow update: if isMember() && validTask(request.resource.data)
+        && request.resource.data.by == resource.data.by
+        && (resource.data.by == request.auth.uid || isAdmin());
+      allow delete: if isMember() && (resource.data.by == request.auth.uid || isAdmin());
+    }
+
+    // แต่ละคนติ๊กได้เฉพาะของตัวเอง ใช้นับว่าเสร็จกี่คน ไม่เก็บชื่อ
+    match /progress/{uid} {
+      allow read: if isMember();
+      allow create, update: if isMember() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['done'])
+        && request.resource.data.done is map;
+      allow delete: if isAdmin();
+    }
+  }
+}

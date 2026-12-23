@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="th" data-bg="sky">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>งานห้อง ม.4/1</title>
+<meta name="claude:search" content="Class homework tracker in Thai, เว็บติดตามงานค้างของห้องเรียน. One simple page: a pile of books on a desk where each book is one unfinished assignment, then a list sorted by due date with a round tick for each. Filter by subject, switch to a month calendar, tap an assignment for details. Also known as a homework to-do list or assignment board.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15122b);--ink:light-dark(#1f1a4a,#f3f1fd);--soft:light-dark(#625e87,#b3aed6);--line:light-dark(#eae8f5,#2d2950);--hero:light-dark(#e3dfff,#28235a);--key:light-dark(#3a2fa8,#bdb5ff);--onkey:light-dark(#fff,#15122b);--late:light-dark(#b3123c,#ff9db3);--navy:#1f1a4a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root[data-bg=sky]{--bg:light-dark(#eaf5ff,#0f1b2e);--hero:light-dark(#bfe0ff,#1c3557);--line:light-dark(#d0e4f5,#24364f)}
+:root[data-bg=pink]{--bg:light-dark(#fff0f5,#2a1220);--hero:light-dark(#ffcbdd,#54233c);--line:light-dark(#f7d9e4,#45253a)}
+:root[data-bg=mint]{--bg:light-dark(#ebf9f0,#0f2119);--hero:light-dark(#bdebcd,#1d4431);--line:light-dark(#cfe9d8,#24402f)}
+:root[data-bg=sun]{--bg:light-dark(#fffae0,#231e0e);--hero:light-dark(#ffe98a,#4c411a);--line:light-dark(#f0e6b8,#40381d)}
+:root[data-bg=violet]{--bg:light-dark(#f3f1ff,#15122b);--hero:light-dark(#d6d0ff,#28235a);--line:light-dark(#e0dcf7,#2d2950)}
+:root[data-bg=white]{--bg:light-dark(#ffffff,#121212);--hero:light-dark(#e3dfff,#28235a);--line:light-dark(#eae8f5,#303030)}
+.sw-sky{background:linear-gradient(light-dark(#bfe0ff,#1c3557) 50%,light-dark(#eaf5ff,#0f1b2e) 50%)}
+.sw-pink{background:linear-gradient(light-dark(#ffcbdd,#54233c) 50%,light-dark(#fff0f5,#2a1220) 50%)}
+.sw-mint{background:linear-gradient(light-dark(#bdebcd,#1d4431) 50%,light-dark(#ebf9f0,#0f2119) 50%)}
+.sw-sun{background:linear-gradient(light-dark(#ffe98a,#4c411a) 50%,light-dark(#fffae0,#231e0e) 50%)}
+.sw-violet{background:linear-gradient(light-dark(#d6d0ff,#28235a) 50%,light-dark(#f3f1ff,#15122b) 50%)}
+.sw-white{background:linear-gradient(light-dark(#e3dfff,#28235a) 50%,light-dark(#ffffff,#121212) 50%)}
+#paint{width:44px;padding:0;display:grid;place-items:center}
+#sw{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:16px}
+#sw button{padding:4px;display:grid;justify-items:center;gap:6px;font-size:15px}
+#sw span{width:64px;height:64px;border-radius:50%;border:1.500px solid var(--soft)}
+#sw [aria-pressed=true]{font-weight:700}#sw [aria-pressed=true] span{box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--key)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Anuphan,"Noto Sans Thai",Thonburi,Tahoma,sans-serif;overflow-x:clip}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border:0;background:none;border-radius:14px;padding:8px 18px}
+:focus-visible{outline:3px solid var(--key);outline-offset:2px}
+h1,h2,h3,p{margin:0}
+.wrap{max-width:760px;margin:auto;padding-inline:20px}
+.key{background:var(--key);color:var(--onkey);font-weight:600}
+.quiet{color:var(--soft)}
+svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.200;stroke-linecap:round;stroke-linejoin:round;display:block}
+/* ส่วนหัว */
+#top{background:var(--hero)}
+#bar{display:flex;align-items:center;gap:12px;padding-block:16px 0}
+#bar h1{font-size:18px;font-weight:600}
+#live{flex:1;font-size:14px;color:var(--soft)}
+#hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.150fr);align-items:end;gap:12px}
+#hero>div{align-self:center;padding-block:20px 28px}
+#hero h2{font-size:52px;line-height:1.1;font-weight:700}
+#hero p{margin-top:10px;font-size:18px;overflow-wrap:anywhere}
+#hero svg{width:100%;display:block}
+/* สลับหน้า */
+#seg{display:flex;gap:24px;border-bottom:1px solid var(--line);margin-top:8px}
+#seg button{padding:12px 0;border-radius:0;color:var(--soft);font-weight:600;border-bottom:3px solid transparent;margin-bottom:-1px}
+#seg [aria-pressed=true]{color:var(--ink);border-color:var(--key)}
+/* วิชา */
+#subjects{display:flex;gap:6px;overflow-x:auto;padding:20px 4px 6px;margin-inline:-4px;scrollbar-width:none}
+#subjects button{flex:none;width:92px;padding:4px 2px 8px;font-size:14px;line-height:1.3;display:grid;justify-items:center;align-content:start;gap:7px}
+.pic{width:60px;height:60px;border-radius:50%;display:grid;place-items:center;position:relative}
+.pic svg{width:46px;height:auto}
+.pic.all{background:var(--hero);font-size:22px;font-weight:700}
+#subjects [aria-pressed=true]{font-weight:700}#subjects [aria-pressed=true] .pic{box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--key)}
+.pic i{position:absolute;top:-3px;right:-5px;min-width:23px;height:23px;border-radius:12px;background:var(--navy);color:#fff;border:2px solid var(--bg);font:700 13px/19px Anuphan,sans-serif;padding:0 4px}
+/* รายการ */
+.when{font-size:16px;font-weight:600;color:var(--soft);margin:26px 0 2px}.when.late{color:var(--late)}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;align-items:center;border-bottom:1px solid var(--line)}
+li:last-child{border:0}
+.item{flex:1;display:flex;align-items:center;gap:14px;text-align:left;padding:12px 0;border-radius:10px}
+.item .pic{width:52px;height:52px;border-radius:16px;flex:none}.item .pic svg{width:42px}
+.item b{display:block;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
+.item small{font-size:15px;color:var(--soft)}
+.done .item b{text-decoration:line-through;color:var(--soft);font-weight:500}.done .pic{opacity:.55}
+.tick{width:48px;height:48px;padding:0;display:grid;place-items:center;flex:none;margin-right:-9px}
+.tick::before{content:"";width:30px;height:30px;border-radius:50%;border:2.500px solid var(--soft)}
+.tick:hover::before{border-color:var(--key);background:var(--hero)}
+.tick[aria-checked=true]::before{content:"✓";background:var(--key);border-color:var(--key);color:var(--onkey);font-weight:700;line-height:25px;text-align:center}
+summary{cursor:pointer;padding:14px 0;font-weight:600;color:var(--soft);margin-top:18px}
+.empty{padding:44px 0;text-align:center;color:var(--soft)}
+footer{padding-block:36px 110px;font-size:15px;color:var(--soft)}footer button{padding:0;text-decoration:underline}
+/* ปฏิทิน */
+#calhead{display:flex;align-items:center;margin:16px 0 8px}#calhead h2{flex:1;font-size:21px}#calhead button{width:44px;padding:0;display:grid;place-items:center}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));row-gap:4px;text-align:center}
+.cal>span{font-size:14px;color:var(--soft);padding-bottom:4px}
+.cal button{padding:4px 0 6px;min-height:58px;display:grid;justify-items:center;align-content:start;gap:3px;border-radius:12px}
+.cal b{width:36px;height:36px;line-height:36px;border-radius:50%;font-weight:500}
+.cal .now b{font-weight:700;color:var(--key);background:var(--hero)}
+.cal [aria-pressed=true] b{background:var(--key);color:var(--onkey);font-weight:700}
+.cal i{display:flex;gap:3px;height:8px}.cal i u{width:8px;height:8px;border-radius:50%}
+/* หน้าต่าง */
+dialog{border:0;border-radius:24px;background:var(--bg);color:var(--ink);width:min(460px,calc(100% - 24px));padding:24px}
+dialog::backdrop{background:#0f0c2b99}dialog h2{font-size:23px;line-height:1.35;overflow-wrap:anywhere}
+label{display:block;font-weight:500;margin-top:14px}
+label input,label textarea{display:block;width:100%;min-height:50px;border:1.500px solid var(--soft);border-radius:14px;background:var(--bg);padding:10px 14px;font-weight:400;margin-top:3px}
+.row{display:flex;gap:8px;justify-content:flex-end;margin-top:22px}
+#see{padding:0;overflow:hidden auto}
+#see .art{height:150px;display:grid;place-items:center;position:relative}#see .art svg.a{height:116px}
+#see .art button{position:absolute;top:10px;right:10px;width:44px;padding:0;display:grid;place-items:center;background:#fff;color:var(--navy);border-radius:50%}
+#see .art :focus-visible{outline-color:var(--navy)}
+#see .body{padding:20px 24px 24px}
+#see .note{margin-top:14px;white-space:pre-line;overflow-wrap:anywhere}
+.meter{height:10px;border-radius:5px;background:var(--line);overflow:hidden;margin:18px 0 6px}.meter i{display:block;height:100%;background:var(--key);border-radius:5px}
+#see .key{width:100%;min-height:52px;margin-top:20px}
+#see .own{display:flex;justify-content:center;margin-top:6px}
+#gate{max-width:440px;padding-block:60px}#gate p{margin:8px 0 18px}
+#toast{position:fixed;z-index:9;left:50%;bottom:24px;transform:translateX(-50%);background:var(--navy);color:#fff;border:1px solid #6d66a8;border-radius:16px;padding:6px 8px 6px 18px;display:flex;align-items:center;gap:8px;width:max-content;max-width:calc(100% - 24px)}
+#toast button{color:#ffd83d;font-weight:700;flex:none}
+@media(max-width:600px){
+ #add{position:fixed;z-index:4;left:50%;transform:translateX(-50%);bottom:20px;min-height:56px;border-radius:28px;padding-inline:24px;box-shadow:0 6px 18px #1f1a4a55}
+ #toast{bottom:88px}
+ #hero{grid-template-columns:minmax(0,1fr) minmax(0,1.100fr);gap:4px}#hero h2{font-size:34px;white-space:nowrap}#hero p{font-size:16px}
+}
+</style>
+</head>
+<body>
+<header id="top"><div class="wrap">
+  <div id="bar"><h1>งานห้อง ม.4/1</h1><span id="live" role="status"></span><button id="paint" aria-label="เปลี่ยนสีพื้นหลัง"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 000 18c2 0 2-1.500 1.500-2.500-.6-1.500.3-2.500 1.500-2.500h2a4 4 0 004-4c0-5-4-9-9-9z"/><path d="M7.500 11h.01M10.500 7.500h.01M15 7.500h.01" stroke-width="3"/></svg></button><button id="add" class="key" data-add hidden>เพิ่มงาน</button></div>
+  <section id="hero" hidden></section>
+</div></header>
+<section id="gate" class="wrap" hidden></section>
+<main id="app" class="wrap" hidden>
+  <div id="seg" role="group" aria-label="มุมมอง"></div>
+  <div id="v-list"><div id="subjects" role="group" aria-label="เลือกวิชา"></div><div id="list"></div></div>
+  <div id="v-calendar" hidden></div>
+  <footer id="foot"></footer>
+</main>
+<dialog id="see" aria-labelledby="st"></dialog>
+<dialog id="dlg" aria-labelledby="dt"><form id="form">
+  <h2 id="dt">เพิ่มงาน</h2>
+  <label>วิชา<input id="f-subject" list="subs" required maxlength="40" autocomplete="off"></label><datalist id="subs"></datalist>
+  <label>ชื่องาน<input id="f-title" required maxlength="120" autocomplete="off"></label>
+  <label>วันส่ง<input id="f-due" type="date" required></label>
+  <label>รายละเอียดหรือวิธีส่ง (ไม่ใส่ก็ได้)<textarea id="f-detail" rows="2" maxlength="1000"></textarea></label>
+  <div class="row"><button type="button" id="cancel">ยกเลิก</button><button class="key">บันทึกงาน</button></div>
+</form></dialog>
+<dialog id="pal" aria-labelledby="pt"><h2 id="pt">สีพื้นหลัง</h2><div id="sw"></div><div class="row"><button class="key" id="palok">ตกลง</button></div></dialog>
+<div id="toast" role="status" hidden><span></span><button hidden>เลิกทำ</button></div>
+<script src="config.js"></script>
+<script src="art.js"></script>
+<script type="module">
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const DAYS = ['อาทิตย์','จันทร์','อังคาร','พุธ','พฤหัส','ศุกร์','เสาร์'];
+const SUBJECTS = ['คณิตศาสตร์','ภาษาไทย','ภาษาอังกฤษ','ฟิสิกส์','เคมี','ชีววิทยา','สังคมศึกษา','ประวัติศาสตร์','สุขศึกษา','ศิลปะ','คอมพิวเตอร์'];
+const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const day = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); };
+const plus = n => { const d = new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate()+n); return iso(d); };
+const short = d => d.toLocaleDateString('th-TH', { day:'numeric', month:'short' });
+const away = s => Math.round((day(s) - day(plus(0))) / 864e5);
+
+const S = { tasks: [], mine: {}, count: {}, total: 0, me: null, subject: '', see: null, editing: null, day: '', month: '' };
+let store, ready = false, demo = false;
+
+/* ---------- โหมดตัวอย่าง ---------- */
+function demoStore(on) {
+  const KEY = 'm41-demo';
+  const T = (id, subject, title, n, detail, c) => ({ id, subject, title, due: plus(n), detail, by: c === 0 ? 'me' : 'x', byName: 'ตัวอย่าง', createdAt: 0, c });
+  const seed = () => ({ mine: { s4: true }, tasks: [
+    T('s1','คณิตศาสตร์','แบบฝึกหัด 3.2 ข้อ 1–15',1,'ทำลงสมุด ส่งหน้าห้องก่อนคาบแรก',21),
+    T('s2','ฟิสิกส์','รายงานการทดลองเรื่องแรงเสียดทาน',3,'งานกลุ่ม 4 คน ส่งเป็น PDF',9),
+    T('s3','ภาษาอังกฤษ','เขียนเรียงความ My future career',-1,'150 คำขึ้นไป',28),
+    T('s4','ภาษาไทย','ท่องบทอาขยาน',2,'',17),
+    T('s5','เคมี','ใบงานตารางธาตุ',1,'',14),
+    T('s6','สังคมศึกษา','ทำแผนที่ความคิดเรื่องภูมิภาค',5,'กระดาษ A3 ระบายสี',4)] });
+  let data, mem;
+  const read = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return mem; } };
+  const push = () => {
+    on.tasks(data.tasks);
+    const count = {};
+    data.tasks.forEach(t => count[t.id] = (t.c || 0) + (data.mine[t.id] ? 1 : 0));
+    on.progress({ mine: data.mine, count, total: 36 });
+  };
+  const write = () => { mem = data; try { localStorage.setItem(KEY, JSON.stringify(data)); } catch {} push(); };
+  data = read() || seed();
+  addEventListener('storage', e => { if (e.key === KEY) { data = read() || seed(); push(); } });
+  on.state('ready', { uid: 'me', name: 'ฉัน' });
+  push();
+  return {
+    newId: () => 'n' + Date.now().toString(36),
+    save: async t => { const i = data.tasks.findIndex(x => x.id === t.id); i < 0 ? data.tasks.push(t) : data.tasks[i] = { ...data.tasks[i], ...t }; write(); },
+    remove: async id => { data.tasks = data.tasks.filter(t => t.id !== id); write(); },
+    setDone: async (id, yes) => { yes ? data.mine[id] = true : delete data.mine[id]; write(); },
+  };
+}
+
+/* ---------- แสดงผล ---------- */
+const P = { prev: '<path d="M15 5l-7 7 7 7"/>', next: '<path d="M9 5l7 7-7 7"/>', close: '<path d="M6 6l12 12M18 6L6 18"/>' };
+const icon = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
+const INK = 'stroke="#1f1a4a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"';
+const art = name => `<svg class="a" viewBox="0 0 160 110" ${INK}>${artOf(name)[2]}</svg>`;
+const pic = name => `<span class="pic" style="background:${artOf(name)[1]}">${art(name)}</span>`;
+const SPINE = ['#ffab5e','#c9a9f7','#7fd693','#a5dc86','#86c6ff','#ff9fc6','#86c6ff','#ffd83d','#ff8f86','#ffab5e','#ffd83d','#b9b0ff','#ff9fc6'];
+const spine = name => SPINE[ART.indexOf(artOf(name))];
+const view = () => location.hash === '#calendar' ? 'calendar' : 'list';
+const open = t => !S.mine[t.id];
+const pressed = v => `aria-pressed="${!!v}"`;
+const byDue = (a, b) => a.due.localeCompare(b.due) || a.createdAt - b.createdAt;
+const whenText = n => n < 0 ? `เลยมา ${-n} วัน` : n === 0 ? 'ส่งวันนี้' : n === 1 ? 'ส่งพรุ่งนี้' : `ส่งอีก ${n} วัน`;
+const dateText = s => `${DAYS[day(s).getDay()]} ${short(day(s))}`;
+const rows = ts => `<ul>${ts.map(row).join('')}</ul>`;
+
+function render() {
+  if (!ready) return;
+  const k = document.activeElement?.dataset?.k, v = view();
+  const names = [...new Set(S.tasks.map(t => t.subject))].sort((a, b) => a.localeCompare(b, 'th'));
+  $('subs').innerHTML = [...new Set([...names, ...SUBJECTS])].map(n => `<option value="${esc(n)}">`).join('');
+  $('seg').innerHTML = [['list','รายการงาน'],['calendar','ปฏิทิน']].map(([n, l]) => `<button data-k="v${n}" data-view="${n}" ${pressed(n === v)}>${l}</button>`).join('');
+  $('v-list').hidden = v !== 'list'; $('v-calendar').hidden = v !== 'calendar';
+  $('foot').innerHTML = demo ? 'โหมดตัวอย่าง งานที่เห็นเป็นข้อมูลสมมติและเก็บอยู่ในเครื่องนี้เท่านั้น' : `${esc(S.me.name)}${S.me.admin ? ' (แอดมิน)' : ''} <button id="out">ออกจากระบบ</button>`;
+  hero(); v === 'list' ? list(names) : calendar(); if ($('see').open) see();
+  if (k) document.querySelector(`[data-k="${CSS.escape(k)}"]`)?.focus();
+}
+
+// กองหนังสือบนโต๊ะ: หนึ่งเล่มคืองานค้างหนึ่งงาน เล่มบนสุดต้องส่งก่อน
+function hero() {
+  const todo = S.tasks.filter(open).sort(byDue), next = todo[0], pile = todo.slice(0, 6).reverse();
+  const books = pile.map((t, i) => {
+    const w = 142 + (i * 37 + t.subject.length * 11) % 34, x = 74 + (i * 23 + t.subject.length * 7) % 22, y = 174 - i * 25;
+    return `<rect x="${x}" y="${y}" width="${w}" height="25" rx="5" fill="${spine(t.subject)}"/><path d="M${x + 13} ${y}v25"/><text x="${x + w / 2 + 6}" y="${y + 18}" text-anchor="middle" font-size="15" font-weight="600" fill="#1f1a4a" stroke="none">${esc(t.subject.length > 14 ? t.subject.slice(0, 13) + '…' : t.subject)}</text>`;
+  }).join('');
+  const line = next ? `${esc(next.title)}<br><strong>${whenText(away(next.due))}</strong>` : S.tasks.length ? 'ส่งครบทุกวิชา พักได้เลย' : 'เพิ่มงานแรก แล้วเพื่อนทั้งห้องจะเห็น';
+  $('hero').innerHTML = `<div><h2>${todo.length ? `ค้าง ${todo.length} งาน` : S.tasks.length ? 'ครบแล้ว' : 'ยังไม่มีงาน'}</h2><p>${line}</p></div>
+  <svg viewBox="0 0 320 212" ${INK}><path d="M-9 200h338v20H-9z" fill="#ffab5e"/>
+  <path d="M32 164C10 150 8 126 16 110c16 8 24 26 16 54zM36 164c-6-34 4-54 20-64 10 22 4 48-20 64z" fill="#7fd693"/><path d="M14 162h44l-6 38H20z" fill="#fff"/>
+  ${books}<path d="M266 166h34v24q0 10-10 10h-14q-10 0-10-10z" fill="#ff8f86"/><path d="M300 172q14 0 12 10t-14 8" fill="none"/>${todo.length ? '' : '<path d="M276 154q-6-8 0-14t0-14M290 154q-6-8 0-14t0-14" fill="none"/>'}</svg>`;
+}
+
+function list(names) {
+  if (S.subject && !names.includes(S.subject)) S.subject = '';
+  const todo = S.tasks.filter(open), badge = n => n ? `<i>${n}</i>` : '';
+  // คงตำแหน่งเลื่อนของแถบวิชาไว้ เพราะวาดใหม่ทุกครั้งที่ข้อมูลเปลี่ยน
+  const x = $('subjects').scrollLeft;
+  $('subjects').hidden = !names.length;
+  $('subjects').innerHTML = `<button data-k="s" data-subject="" ${pressed(!S.subject)}><span class="pic all">${todo.length}</span>ทุกวิชา</button>` + names.map(n => {
+    const c = todo.filter(t => t.subject === n).length;
+    return `<button data-k="s${esc(n)}" data-subject="${esc(n)}" ${pressed(S.subject === n)} aria-label="${esc(n)} ค้าง ${c} งาน">${pic(n).replace('</span>', badge(c) + '</span>')}${esc(n)}</button>`;
+  }).join('');
+  $('subjects').scrollLeft = x;
+  const mine = S.tasks.filter(t => !S.subject || t.subject === S.subject).sort(byDue), left = mine.filter(open), done = mine.filter(t => !open(t));
+  const groups = [['เลยกำหนด', n => n < 0], ['วันนี้', n => n === 0], ['พรุ่งนี้', n => n === 1], ['ภายใน 7 วัน', n => n > 1 && n <= 7], ['หลังจากนั้น', n => n > 7]];
+  const wasOpen = $('list').querySelector('details')?.open;
+  $('list').innerHTML = (groups.map(([name, fit], i) => { const ts = left.filter(t => fit(away(t.due))); return ts.length ? `<h2 class="when ${i ? '' : 'late'}">${name}</h2>${rows(ts)}` : ''; }).join('')
+    || `<p class="empty">${S.tasks.length ? 'ไม่มีงานค้างแล้ว' : 'ยังไม่มีงานในห้อง'}</p>`)
+    + (done.length ? `<details ${wasOpen ? 'open' : ''}><summary>เสร็จแล้ว ${done.length} งาน</summary>${rows(done)}</details>` : '');
+}
+
+function calendar() {
+  S.day ||= plus(0);
+  const [y, m] = (S.month ||= S.day.slice(0, 7)).split('-').map(Number), first = new Date(y, m - 1, 1);
+  const cells = [...Array(new Date(y, m, 0).getDate())].map((_, i) => {
+    const d = new Date(y, m - 1, i + 1), s = iso(d), ts = S.tasks.filter(t => t.due === s && open(t));
+    return `<button data-k="c${s}" data-day="${s}" class="${s === plus(0) ? 'now' : ''}" ${pressed(s === S.day)} ${i ? '' : `style="grid-column:${d.getDay() + 1}"`} aria-label="${short(d)} ค้าง ${ts.length} งาน"><b>${i + 1}</b><i>${ts.slice(0, 3).map(t => `<u style="background:${spine(t.subject)}"></u>`).join('')}</i></button>`;
+  }).join('');
+  const ts = S.tasks.filter(t => t.due === S.day).sort((a, b) => open(b) - open(a));
+  $('v-calendar').innerHTML = `<div id="calhead"><h2>${first.toLocaleDateString('th-TH', { month: 'long', year: 'numeric' })}</h2><button data-k="cp" data-move="-1" aria-label="เดือนก่อน">${icon('prev')}</button><button data-k="cn" data-move="1" aria-label="เดือนถัดไป">${icon('next')}</button></div>
+    <div class="cal">${['อา','จ','อ','พ','พฤ','ศ','ส'].map(n => `<span>${n}</span>`).join('')}${cells}</div>
+    <h2 class="when">${dateText(S.day)}</h2>${ts.length ? rows(ts) : '<p class="empty">ไม่มีงานส่งในวันที่เลือก</p>'}`;
+}
+
+function row(t) {
+  const yes = !open(t), id = esc(t.id);
+  return `<li class="${yes ? 'done' : ''}"><button class="item" data-k="i${id}" data-see="${id}">${pic(t.subject)}<span><b>${esc(t.title)}</b><small>${esc(t.subject)}, ${dateText(t.due)}</small></span></button><button class="tick" role="checkbox" aria-checked="${yes}" aria-label="ทำ ${esc(t.title)} เสร็จแล้ว" data-k="t${id}" data-done="${id}"></button></li>`;
+}
+
+function see() {
+  const t = S.tasks.find(t => t.id === S.see);
+  if (!t) return $('see').close();
+  const c = Math.min(S.count[t.id] || 0, S.total), id = esc(t.id), yes = !open(t), can = demo || t.by === S.me.uid || S.me.admin;
+  $('see').innerHTML = `<div class="art" style="background:${artOf(t.subject)[1]}">${art(t.subject)}<button data-k="sc" data-close aria-label="ปิด">${icon('close')}</button></div>
+  <div class="body"><h2 id="st">${esc(t.title)}</h2><p class="quiet">${esc(t.subject)}, ${dateText(t.due)}${yes ? '' : ` (${whenText(away(t.due))})`}</p>${t.detail ? `<p class="note">${esc(t.detail)}</p>` : ''}
+  <div class="meter"><i style="width:${S.total ? c / S.total * 100 : 0}%"></i></div><p class="quiet">เสร็จแล้ว ${c} จาก ${S.total} คน</p>
+  <button class="key" data-k="sd" data-done="${id}">${yes ? 'ยังไม่เสร็จ เอากลับไปทำต่อ' : 'ทำเสร็จแล้ว'}</button>
+  ${can ? `<div class="own"><button data-k="se" data-edit="${id}">แก้ไข</button><button data-k="sx" data-del="${id}">ลบ</button></div>` : ''}</div>`;
+}
+
+let timer;
+function toast(msg, undo) {
+  const [s, b] = $('toast').children;
+  s.textContent = msg; b.hidden = !undo;
+  b.onclick = () => { $('toast').hidden = true; undo(); };
+  $('toast').hidden = false;
+  clearTimeout(timer); timer = setTimeout(() => $('toast').hidden = true, 6000);
+}
+const why = e => /permission-denied/.test(e?.code) ? 'ไม่มีสิทธิ์ทำรายการนี้' : 'บันทึกไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วลองอีกครั้ง';
+const run = p => p.catch(e => { console.error(e); toast(why(e)); });
+
+function openForm(t, draft) {
+  S.editing = t?.id || null;
+  $('dt').textContent = t ? 'แก้ไขงาน' : 'เพิ่มงาน';
+  const v = draft || t || { subject: S.subject, title: '', due: plus(1), detail: '' };
+  for (const k of ['subject','title','due','detail']) $('f-' + k).value = v[k] || '';
+  $('dlg').showModal();
+}
+const formValues = () => Object.fromEntries(['subject','title','due','detail'].map(k => [k, $('f-' + k).value.trim()]));
+
+/* ---------- การกดปุ่ม ---------- */
+$('cancel').onclick = () => $('dlg').close();
+$('form').onsubmit = e => {
+  e.preventDefault();
+  const v = formValues(), old = S.tasks.find(t => t.id === S.editing);
+  if (!v.subject || !v.title || !v.due) return;
+  if (S.editing && !old) { $('dlg').close(); return toast('งานนี้ถูกลบไปแล้ว'); }
+  const { id, ...rest } = old || { by: S.me.uid, byName: S.me.name.slice(0, 60), createdAt: Date.now() };
+  run(store.save({ ...rest, ...v, id: id || store.newId() }));
+  $('dlg').close();
+  toast(old ? 'บันทึกการแก้ไขแล้ว' : 'เพิ่มงานแล้ว');
+};
+addEventListener('hashchange', render);
+// สีพื้นหลังเป็นของแต่ละเครื่อง ไม่เปลี่ยนของเพื่อน
+const BG = { sky: 'ฟ้า', pink: 'ชมพู', mint: 'มิ้นต์', sun: 'เหลือง', violet: 'ม่วง', white: 'ขาว' };
+const root = document.documentElement;
+function paint(name) {
+  if (Object.hasOwn(BG, name)) root.dataset.bg = name;
+  $('sw').innerHTML = Object.entries(BG).map(([k, l]) => `<button data-bg="${k}" ${pressed(k === root.dataset.bg)}><span class="sw-${k}"></span>${l}</button>`).join('');
+}
+try { paint(localStorage.getItem('m41-bg')); } catch { paint(); }
+$('paint').onclick = () => $('pal').showModal();
+$('palok').onclick = () => $('pal').close();
+$('pal').onclick = e => { if (e.target === $('pal')) $('pal').close(); };
+$('sw').onclick = e => {
+  const k = e.target.closest('button')?.dataset.bg; if (!k) return;
+  paint(k); $('sw').querySelector(`[data-bg=${k}]`).focus();
+  try { localStorage.setItem('m41-bg', k); } catch {}
+};
+$('see').onclick = e => { if (e.target === $('see')) $('see').close(); };
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const d = b.dataset, find = id => S.tasks.find(t => t.id === id);
+  if ('add' in d) openForm(null, view() === 'calendar' ? { subject: '', title: '', detail: '', due: S.day } : null);
+  else if (b.id === 'out') store.signOut();
+  else if (d.view) location.hash = d.view === 'list' ? 'todo' : d.view;
+  else if ('close' in d) $('see').close();
+  else if (d.see) { S.see = d.see; see(); $('see').showModal(); }
+  else if (d.day) { S.day = d.day; render(); }
+  else if (d.move) { const [y, m] = S.month.split('-').map(Number); S.month = iso(new Date(y, m - 1 + +d.move, 1)).slice(0, 7); render(); }
+  else if ('subject' in d) { S.subject = d.subject; render(); }
+  else if (d.done) {
+    const yes = !S.mine[d.done], t = find(d.done);
+    $('see').close();
+    run(store.setDone(d.done, yes));
+    toast(yes ? `“${t.title}” เสร็จแล้ว` : `“${t.title}” กลับไปเป็นงานค้าง`, () => run(store.setDone(d.done, !yes)));
+  }
+  else if (d.edit) { $('see').close(); openForm(find(d.edit)); }
+  else if (d.del) { const t = find(d.del); $('see').close(); run(store.remove(t.id)); toast(`ลบ “${t.title}” แล้ว`, () => run(store.save(t))); }
+});
+
+/* ---------- เข้าสู่ระบบ ---------- */
+function gate(state) {
+  ready = state === 'ready';
+  $('app').hidden = $('add').hidden = $('hero').hidden = !ready;
+  $('gate').hidden = ready;
+  if (ready) return;
+  $('see').close();
+  $('live').textContent = '';
+  const g = $('gate');
+  if (state === 'signin') {
+    g.innerHTML = '<h2>เข้าสู่ระบบเพื่อดูงานของห้อง</h2><p>ใช้บัญชี Google ของคุณ งานที่ติ๊กไว้จะตามไปทุกเครื่องที่เข้าด้วยบัญชีเดียวกัน</p><button class="key">เข้าสู่ระบบด้วย Google</button>';
+    g.querySelector('button').onclick = () => store.signIn().catch(e => { console.error(e); toast('เข้าสู่ระบบไม่สำเร็จ ถ้าเปิดจากแอป LINE ให้เปิดลิงก์นี้ใน Chrome หรือ Safari'); });
+  } else if (state === 'join') {
+    g.innerHTML = '<form><h2>ใส่รหัสห้อง</h2><p>ขอรหัสจากคนดูแลเว็บของห้อง ใส่ครั้งเดียวพอ</p><label>รหัสห้อง<input id="code" required autocomplete="off"></label><div class="row"><button type="button" id="out">ใช้บัญชีอื่น</button><button class="key">เข้าห้อง</button></div></form>';
+    g.firstChild.onsubmit = e => { e.preventDefault(); store.join($('code').value.trim()).catch(e => { console.error(e); toast(e.code === 'permission-denied' ? 'รหัสห้องไม่ถูกต้อง' : why(e)); }); };
+  } else g.innerHTML = '<p>กำลังโหลดงานของห้อง</p>';
+}
+const on = {
+  state(s, me) { if (me) S.me = me; gate(s); if (s === 'ready') { $('live').textContent = demo ? 'โหมดตัวอย่าง' : 'กำลังเชื่อมต่อ'; render(); } },
+  tasks(t) { S.tasks = t; render(); },
+  progress(p) { Object.assign(S, p); render(); },
+  live(ok) { $('live').textContent = ok ? 'อัปเดตสด' : 'ออฟไลน์ กำลังเชื่อมต่อใหม่'; },
+  error(e) { console.error(e); toast('โหลดข้อมูลไม่ได้ ลองเปิดหน้านี้ใหม่'); },
+};
+if (window.FIREBASE_CONFIG) {
+  gate('loading');
+  import('./store-firebase.js').then(m => m.createStore(window.FIREBASE_CONFIG, on)).then(s => store = s).catch(on.error);
+} else { demo = true; store = demoStore(on); }
+
+// ข้ามเที่ยงคืนแล้วแถบวันต้องเลื่อนตาม
+let today = plus(0);
+setInterval(() => { if (today !== plus(0)) { today = plus(0); render(); } }, 30000);
+// เก็บฟอร์มที่พิมพ์ค้างไว้เมื่อหน้าเว็บมีเวอร์ชันใหม่
+const hot = window.claude?.hot;
+hot?.snapshot?.(() => ({ draft: $('dlg').open ? { ...formValues(), id: S.editing } : null }));
+hot?.ready?.(d => { if (d?.draft) openForm(S.tasks.find(t => t.id === d.draft.id), d.draft); });
+</script>
+</body>
+</html>
