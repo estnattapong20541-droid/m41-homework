@@ -90,6 +90,17 @@ dialog{border:0;border-radius:24px;background:var(--bg);color:var(--ink);width:m
 dialog::backdrop{background:#0f0c2b99}dialog h2{font-size:23px;line-height:1.35;overflow-wrap:anywhere}
 label{display:block;font-weight:500;margin-top:14px}
 label input,label textarea{display:block;width:100%;min-height:50px;border:1.500px solid var(--soft);border-radius:14px;background:var(--bg);padding:10px 14px;font-weight:400;margin-top:3px}
+#pics,.shots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:6px}
+#pics div,.shots button{position:relative;aspect-ratio:1;border-radius:12px;background:var(--line);overflow:hidden;padding:0;min-height:0}
+#pics img,.shots img{width:100%;height:100%;object-fit:cover;display:block}
+#pics button{position:absolute;top:0;right:0;width:44px;min-height:44px;padding:0;display:grid;place-items:center}
+#pics button span{width:28px;height:28px;border-radius:50%;background:var(--navy);color:#fff;display:grid;place-items:center}#pics svg.i{width:16px;height:16px}
+.pick{display:grid;place-items:center;min-height:50px;border:1.500px dashed var(--soft);border-radius:14px;margin-top:8px;font-weight:600;cursor:pointer;position:relative}
+.pick input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:pointer}.pick:focus-within{outline:3px solid var(--key);outline-offset:2px}
+.shots{margin-top:16px}
+#big{width:min(1100px,calc(100% - 16px));max-width:none;max-height:calc(100dvh - 16px);padding:0;overflow:auto;background:#111}
+#big img{display:block;width:100%;height:auto;max-height:calc(100dvh - 16px);object-fit:contain;cursor:zoom-in}#big.zoom img{width:auto;max-width:none;max-height:none;cursor:zoom-out}
+#big button{position:fixed;top:16px;right:16px;width:48px;height:48px;padding:0;display:grid;place-items:center;background:#fff;color:var(--navy);border-radius:50%}
 .row{display:flex;gap:8px;justify-content:flex-end;margin-top:22px}
 #see{padding:0;overflow:hidden auto}
 #see .art{height:150px;display:grid;place-items:center;position:relative}#see .art svg.a{height:116px}
@@ -97,10 +108,11 @@ label input,label textarea{display:block;width:100%;min-height:50px;border:1.500
 #see .art :focus-visible{outline-color:var(--navy)}
 #see .body{padding:20px 24px 24px}
 #see .note{margin-top:14px;white-space:pre-line;overflow-wrap:anywhere}
+.meter{height:10px;border-radius:5px;background:var(--line);overflow:hidden;margin:18px 0 6px}.meter i{display:block;height:100%;background:var(--key);border-radius:5px}
 #see .key{width:100%;min-height:52px;margin-top:20px}
 #see .own{display:flex;justify-content:center;margin-top:6px}
 #gate{max-width:440px;padding-block:60px}#gate p{margin:8px 0 18px}
-#toast{position:fixed;z-index:9;left:50%;bottom:24px;transform:translateX(-50%);background:var(--navy);color:#fff;border:1px solid #6d66a8;border-radius:16px;padding:6px 8px 6px 18px;display:flex;align-items:center;gap:8px;width:max-content;max-width:calc(100% - 24px)}
+#toast{position:fixed;inset:auto auto 24px 50%;margin:0;transform:translateX(-50%);background:var(--navy);color:#fff;border:1px solid #6d66a8;border-radius:16px;padding:6px 8px 6px 18px;display:flex;align-items:center;gap:8px;width:max-content;max-width:calc(100% - 24px)}
 #toast button{color:#ffd83d;font-weight:700;flex:none}
 @media(max-width:600px){
  #add{position:fixed;z-index:4;left:50%;transform:translateX(-50%);bottom:20px;min-height:56px;border-radius:28px;padding-inline:24px;box-shadow:0 6px 18px #1f1a4a55}
@@ -128,10 +140,13 @@ label input,label textarea{display:block;width:100%;min-height:50px;border:1.500
   <label>ชื่องาน<input id="f-title" required maxlength="120" autocomplete="off"></label>
   <label>วันส่ง<input id="f-due" type="date" required></label>
   <label>รายละเอียดหรือวิธีส่ง (ไม่ใส่ก็ได้)<textarea id="f-detail" rows="2" maxlength="1000"></textarea></label>
-  <div class="row"><button type="button" id="cancel">ยกเลิก</button><button class="key">บันทึกงาน</button></div>
+  <div id="pics"></div>
+  <label class="pick" id="pick"><span>เพิ่มรูป</span><input id="f-pics" type="file" accept="image/*" multiple></label>
+  <div class="row"><button type="button" id="cancel">ยกเลิก</button><button class="key" id="save">บันทึกงาน</button></div>
 </form></dialog>
+<dialog id="big" aria-label="รูปขนาดเต็ม"><img alt=""><button aria-label="ปิดรูป"></button></dialog>
 <dialog id="pal" aria-labelledby="pt"><h2 id="pt">สีพื้นหลัง</h2><div id="sw"></div><div class="row"><button class="key" id="palok">ตกลง</button></div></dialog>
-<div id="toast" role="status" hidden><span></span><button hidden>เลิกทำ</button></div>
+<div id="toast" popover="manual" role="status" hidden><span></span><button hidden>เลิกทำ</button></div>
 <script src="config.js"></script>
 <script src="art.js"></script>
 <script type="module">
@@ -145,7 +160,7 @@ const plus = n => { const d = new Date(); d.setHours(0,0,0,0); d.setDate(d.getDa
 const short = d => d.toLocaleDateString('th-TH', { day:'numeric', month:'short' });
 const away = s => Math.round((day(s) - day(plus(0))) / 864e5);
 
-const S = { tasks: [], mine: {}, count: {}, me: null, subject: '', see: null, editing: null, day: '', month: '' };
+const S = { tasks: [], mine: {}, count: {}, total: 0, me: null, subject: '', see: null, editing: null, day: '', month: '' };
 let store, ready = false, demo = false;
 
 /* ---------- โหมดตัวอย่าง ---------- */
@@ -160,12 +175,13 @@ function demoStore(on) {
     T('s5','เคมี','ใบงานตารางธาตุ',1,'',14),
     T('s6','สังคมศึกษา','ทำแผนที่ความคิดเรื่องภูมิภาค',5,'กระดาษ A3 ระบายสี',4)] });
   let data, mem;
+  const pics = {};
   const read = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return mem; } };
   const push = () => {
     on.tasks(data.tasks);
     const count = {};
     data.tasks.forEach(t => count[t.id] = (t.c || 0) + (data.mine[t.id] ? 1 : 0));
-    on.progress({ mine: data.mine, count });
+    on.progress({ mine: data.mine, count, total: 36 });
   };
   const write = () => { mem = data; try { localStorage.setItem(KEY, JSON.stringify(data)); } catch {} push(); };
   data = read() || seed();
@@ -174,8 +190,9 @@ function demoStore(on) {
   push();
   return {
     newId: () => 'n' + Date.now().toString(36),
-    save: async t => { const i = data.tasks.findIndex(x => x.id === t.id); i < 0 ? data.tasks.push(t) : data.tasks[i] = { ...data.tasks[i], ...t }; write(); },
-    remove: async id => { data.tasks = data.tasks.filter(t => t.id !== id); write(); },
+    photo: async (id, pid) => pics[pid] || null,
+    save: async (t, add = []) => { add.forEach(p => pics[p.id] = p.bytes); const i = data.tasks.findIndex(x => x.id === t.id); i < 0 ? data.tasks.push(t) : data.tasks[i] = { ...data.tasks[i], ...t }; write(); },
+    remove: async ({ id }) => { data.tasks = data.tasks.filter(t => t.id !== id); write(); },
     setDone: async (id, yes) => { yes ? data.mine[id] = true : delete data.mine[id]; write(); },
   };
 }
@@ -203,8 +220,7 @@ function render() {
   $('subs').innerHTML = [...new Set([...names, ...SUBJECTS])].map(n => `<option value="${esc(n)}">`).join('');
   $('seg').innerHTML = [['list','รายการงาน'],['calendar','ปฏิทิน']].map(([n, l]) => `<button data-k="v${n}" data-view="${n}" ${pressed(n === v)}>${l}</button>`).join('');
   $('v-list').hidden = v !== 'list'; $('v-calendar').hidden = v !== 'calendar';
-  $('foot').innerHTML = demo ? 'โหมดตัวอย่าง งานที่เห็นเป็นข้อมูลสมมติและเก็บอยู่ในเครื่องนี้เท่านั้น' : S.me.anon ? 'งานที่ติ๊กไว้จำอยู่ในเครื่องนี้ <button id="g">เข้าด้วย Google</button> ถ้าอยากให้ตามไปทุกเครื่อง'
-    : `${esc(S.me.name)}${S.me.admin ? ' (แอดมิน)' : ''} <button id="out">ออกจากระบบ</button>`;
+  $('foot').innerHTML = demo ? 'โหมดตัวอย่าง งานที่เห็นเป็นข้อมูลสมมติและเก็บอยู่ในเครื่องนี้เท่านั้น' : `${esc(S.me.name)}${S.me.admin ? ' (แอดมิน)' : ''} <button id="out">ออกจากระบบ</button>`;
   hero(); v === 'list' ? list(names) : calendar(); if ($('see').open) see();
   if (k) document.querySelector(`[data-k="${CSS.escape(k)}"]`)?.focus();
 }
@@ -257,19 +273,74 @@ function calendar() {
 
 function row(t) {
   const yes = !open(t), id = esc(t.id);
-  return `<li class="${yes ? 'done' : ''}"><button class="item" data-k="i${id}" data-see="${id}">${pic(t.subject)}<span><b>${esc(t.title)}</b><small>${esc(t.subject)}, ${dateText(t.due)}</small></span></button><button class="tick" role="checkbox" aria-checked="${yes}" aria-label="ทำ ${esc(t.title)} เสร็จแล้ว" data-k="t${id}" data-done="${id}"></button></li>`;
+  return `<li class="${yes ? 'done' : ''}"><button class="item" data-k="i${id}" data-see="${id}">${pic(t.subject)}<span><b>${esc(t.title)}</b><small>${esc(t.subject)}, ${dateText(t.due)}${t.photos?.length ? `, ${t.photos.length} รูป` : ''}</small></span></button><button class="tick" role="checkbox" aria-checked="${yes}" aria-label="ทำ ${esc(t.title)} เสร็จแล้ว" data-k="t${id}" data-done="${id}"></button></li>`;
 }
 
 function see() {
   const t = S.tasks.find(t => t.id === S.see);
   if (!t) return $('see').close();
-  const c = S.count[t.id] || 0, id = esc(t.id), yes = !open(t), can = demo || t.by === S.me.uid || S.me.admin;
+  const c = Math.min(S.count[t.id] || 0, S.total), id = esc(t.id), yes = !open(t), can = demo || t.by === S.me.uid || S.me.admin;
   $('see').innerHTML = `<div class="art" style="background:${artOf(t.subject)[1]}">${art(t.subject)}<button data-k="sc" data-close aria-label="ปิด">${icon('close')}</button></div>
-  <div class="body"><h2 id="st">${esc(t.title)}</h2><p class="quiet">${esc(t.subject)}, ${dateText(t.due)}${yes ? '' : ` (${whenText(away(t.due))})`}</p>${t.detail ? `<p class="note">${esc(t.detail)}</p>` : ''}
-  <p class="quiet" style="margin-top:14px">${c ? `ทำเสร็จแล้ว ${c} คน` : 'ยังไม่มีใครทำเสร็จ'}</p>
+  <div class="body"><h2 id="st">${esc(t.title)}</h2><p class="quiet">${esc(t.subject)}, ${dateText(t.due)}${yes ? '' : ` (${whenText(away(t.due))})`}</p>${t.detail ? `<p class="note">${esc(t.detail)}</p>` : ''}${shots(t)}
+  <div class="meter"><i style="width:${S.total ? c / S.total * 100 : 0}%"></i></div><p class="quiet">เสร็จแล้ว ${c} จาก ${S.total} คน</p>
   <button class="key" data-k="sd" data-done="${id}">${yes ? 'ยังไม่เสร็จ เอากลับไปทำต่อ' : 'ทำเสร็จแล้ว'}</button>
   ${can ? `<div class="own"><button data-k="se" data-edit="${id}">แก้ไข</button><button data-k="sx" data-del="${id}">ลบ</button></div>` : ''}</div>`;
 }
+
+/* ---------- รูปภาพ ---------- */
+const MAX = 4, LIMIT = 700 * 1024;
+const urls = new Map();   // รหัสรูป -> blob URL, '' ระหว่างโหลด, null เมื่อโหลดไม่ได้
+const urlOf = bytes => URL.createObjectURL(new Blob([bytes], { type: 'image/jpeg' }));
+async function loadPhoto(id, pid) {
+  if (urls.has(pid)) return;
+  urls.set(pid, '');
+  try { const b = await store.photo(id, pid); urls.set(pid, b ? urlOf(b) : null); }
+  catch (e) { console.error(e); urls.delete(pid); return toast('โหลดรูปไม่สำเร็จ ลองเปิดงานนี้ใหม่'); }
+  if ($('see').open) see();
+  if ($('dlg').open) drawPics();
+}
+function shots(t) {
+  if (!t.photos?.length) return '';
+  t.photos.forEach(pid => loadPhoto(t.id, pid));
+  return `<div class="shots">${t.photos.map((pid, i) => `<button data-k="p${esc(pid)}" data-big="${esc(pid)}" aria-label="ดูรูปที่ ${i + 1}">${urls.get(pid) ? `<img src="${urls.get(pid)}" alt="">` : ''}</button>`).join('')}</div>`;
+}
+// ย่อรูปจากกล้องให้เล็กพอเก็บในฐานข้อมูลฟรี แต่ยังอ่านตัวหนังสือในใบงานได้
+async function shrink(file) {
+  const img = new Image(), src = URL.createObjectURL(file);
+  try {
+    img.src = src; await img.decode();
+    for (const [side, q] of [[1800, .8], [1600, .7], [1300, .65], [1000, .6], [800, .5]]) {
+      const k = Math.min(1, side / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k));
+      const g = c.getContext('2d');
+      g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+      const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', q));
+      if (blob && blob.size <= LIMIT) return new Uint8Array(await blob.arrayBuffer());
+    }
+    throw new Error('too big');
+  } finally { URL.revokeObjectURL(src); }
+}
+let draft = [];   // รูปในฟอร์ม: { id, bytes } bytes มีเฉพาะรูปที่เพิ่งเลือก
+function drawPics() {
+  $('pics').innerHTML = draft.map((p, i) => `<div>${urls.get(p.id) ? `<img src="${urls.get(p.id)}" alt="รูปที่ ${i + 1}">` : ''}<button type="button" data-unpic="${esc(p.id)}" aria-label="เอารูปที่ ${i + 1} ออก"><span>${icon('close')}</span></button></div>`).join('');
+  $('pick').hidden = draft.length >= MAX;
+  $('pick').firstElementChild.textContent = draft.length ? `เพิ่มรูปอีก (${draft.length} จาก ${MAX})` : `เพิ่มรูป (ไม่ใส่ก็ได้ สูงสุด ${MAX} รูป)`;
+}
+$('f-pics').onchange = async e => {
+  const files = [...e.target.files], room = MAX - draft.length, mine = draft;
+  e.target.value = '';
+  if (files.length > room) toast(`ใส่ได้สูงสุด ${MAX} รูปต่องาน`);
+  $('save').disabled = true; $('pick').firstElementChild.textContent = 'กำลังย่อรูป';
+  for (const f of files.slice(0, room)) {
+    try {
+      const bytes = await shrink(f), id = store.newId();
+      urls.set(id, urlOf(bytes)); mine.push({ id, bytes });
+    } catch (err) { console.error(err); toast(`เปิดรูป “${f.name}” ไม่ได้ ลองใช้รูป JPG หรือ PNG`); }
+  }
+  $('save').disabled = false; drawPics();
+};
+$('big').lastElementChild.innerHTML = icon('close');
+$('big').onclick = e => { if (e.target.tagName === 'IMG') $('big').classList.toggle('zoom'); else $('big').close(); };
 
 let timer;
 function toast(msg, undo) {
@@ -277,16 +348,21 @@ function toast(msg, undo) {
   s.textContent = msg; b.hidden = !undo;
   b.onclick = () => { $('toast').hidden = true; undo(); };
   $('toast').hidden = false;
+  // popover ทำให้ข้อความลอยเหนือหน้าต่างที่เปิดอยู่
+  $('toast').hidePopover?.(); $('toast').showPopover?.();
   clearTimeout(timer); timer = setTimeout(() => $('toast').hidden = true, 6000);
 }
 const why = e => /permission-denied/.test(e?.code) ? 'ไม่มีสิทธิ์ทำรายการนี้' : 'บันทึกไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วลองอีกครั้ง';
 const run = p => p.catch(e => { console.error(e); toast(why(e)); });
 
-function openForm(t, draft) {
+function openForm(t, typed) {
   S.editing = t?.id || null;
   $('dt').textContent = t ? 'แก้ไขงาน' : 'เพิ่มงาน';
-  const v = draft || t || { subject: S.subject, title: '', due: plus(1), detail: '' };
+  const v = typed || t || { subject: S.subject, title: '', due: plus(1), detail: '' };
   for (const k of ['subject','title','due','detail']) $('f-' + k).value = v[k] || '';
+  draft = (t?.photos || []).map(id => ({ id }));
+  draft.forEach(p => loadPhoto(t.id, p.id));
+  drawPics();
   $('dlg').showModal();
 }
 const formValues = () => Object.fromEntries(['subject','title','due','detail'].map(k => [k, $('f-' + k).value.trim()]));
@@ -299,10 +375,20 @@ $('form').onsubmit = e => {
   if (!v.subject || !v.title || !v.due) return;
   if (S.editing && !old) { $('dlg').close(); return toast('งานนี้ถูกลบไปแล้ว'); }
   const { id, ...rest } = old || { by: S.me.uid, byName: S.me.name.slice(0, 60), createdAt: Date.now() };
-  run(store.save({ ...rest, ...v, id: id || store.newId() }));
+  const { photos: had = [], ...base } = rest, keep = draft.map(p => p.id), add = draft.filter(p => p.bytes);
+  const t = { ...base, ...v, ...(keep.length ? { photos: keep } : {}), id: id || store.newId() };
+  const saved = store.save(t, add, had.filter(p => !keep.includes(p))), done = old ? 'บันทึกการแก้ไขแล้ว' : 'เพิ่มงานแล้ว';
   $('dlg').close();
-  toast(old ? 'บันทึกการแก้ไขแล้ว' : 'เพิ่มงานแล้ว');
+  if (add.length) { toast('กำลังส่งรูป อย่าเพิ่งปิดหน้านี้'); run(saved.then(() => toast(done))); }
+  else { run(saved); toast(done); }
 };
+// เก็บรูปไว้ก่อนลบ เพื่อให้กดเลิกทำแล้วได้รูปคืนด้วย
+async function remove(t) {
+  const back = (await Promise.all((t.photos || []).map(async id => ({ id, bytes: await store.photo(t.id, id) })))).filter(p => p.bytes);
+  const gone = store.remove(t);
+  toast(`ลบ “${t.title}” แล้ว`, () => run(store.save({ ...t, ...(t.photos ? { photos: back.map(p => p.id) } : {}) }, back)));
+  await gone;
+}
 addEventListener('hashchange', render);
 // สีพื้นหลังเป็นของแต่ละเครื่อง ไม่เปลี่ยนของเพื่อน
 const BG = { sky: 'ฟ้า', pink: 'ชมพู', mint: 'มิ้นต์', sun: 'เหลือง', violet: 'ม่วง', white: 'ขาว' };
@@ -326,7 +412,6 @@ document.addEventListener('click', e => {
   const d = b.dataset, find = id => S.tasks.find(t => t.id === id);
   if ('add' in d) openForm(null, view() === 'calendar' ? { subject: '', title: '', detail: '', due: S.day } : null);
   else if (b.id === 'out') store.signOut();
-  else if (b.id === 'g') google();
   else if (d.view) location.hash = d.view === 'list' ? 'todo' : d.view;
   else if ('close' in d) $('see').close();
   else if (d.see) { S.see = d.see; see(); $('see').showModal(); }
@@ -340,14 +425,12 @@ document.addEventListener('click', e => {
     toast(yes ? `“${t.title}” เสร็จแล้ว` : `“${t.title}” กลับไปเป็นงานค้าง`, () => run(store.setDone(d.done, !yes)));
   }
   else if (d.edit) { $('see').close(); openForm(find(d.edit)); }
-  else if (d.del) { const t = find(d.del); $('see').close(); run(store.remove(t.id)); toast(`ลบ “${t.title}” แล้ว`, () => run(store.save(t))); }
+  else if (d.del) { const t = find(d.del); $('see').close(); run(remove(t)); }
+  else if (d.big) { const u = urls.get(d.big); if (u) { $('big').className = ''; $('big').firstElementChild.src = u; $('big').showModal(); } }
+  else if (d.unpic) { draft.splice(draft.findIndex(p => p.id === d.unpic), 1); drawPics(); }
 });
 
 /* ---------- เข้าสู่ระบบ ---------- */
-const google = () => store.google().catch(e => {
-  if (/popup-closed|cancelled-popup/.test(e.code)) return;
-  console.error(e); toast('เข้าด้วย Google ไม่สำเร็จ ถ้าเปิดจากแอป LINE ให้เปิดลิงก์นี้ใน Chrome หรือ Safari');
-});
 function gate(state) {
   ready = state === 'ready';
   $('app').hidden = $('add').hidden = $('hero').hidden = !ready;
@@ -357,14 +440,15 @@ function gate(state) {
   $('live').textContent = '';
   const g = $('gate');
   if (state === 'signin') {
-    g.innerHTML = '<h2>เข้าสู่ระบบเพื่อดูงานของห้อง</h2><p>ใช้บัญชี Google ของคุณ</p><button class="key" id="g">เข้าสู่ระบบด้วย Google</button>';
+    g.innerHTML = '<h2>เข้าสู่ระบบเพื่อดูงานของห้อง</h2><p>ใช้บัญชี Google ของคุณ งานที่ติ๊กไว้จะตามไปทุกเครื่องที่เข้าด้วยบัญชีเดียวกัน</p><button class="key">เข้าสู่ระบบด้วย Google</button>';
+    g.querySelector('button').onclick = () => store.signIn().catch(e => { console.error(e); toast('เข้าสู่ระบบไม่สำเร็จ ถ้าเปิดจากแอป LINE ให้เปิดลิงก์นี้ใน Chrome หรือ Safari'); });
   } else if (state === 'join') {
-    g.innerHTML = '<form><h2>ใส่รหัสห้อง</h2><p>ถ้าเปิดจากลิงก์ที่แชร์ในห้อง จะไม่ต้องใส่รหัส ลองขอลิงก์จากเพื่อนได้</p><label>รหัสห้อง<input id="code" required autocomplete="off"></label><div class="row"><button type="button" id="g">เข้าด้วย Google</button><button class="key">เข้าห้อง</button></div></form>';
-    g.firstChild.onsubmit = e => { e.preventDefault(); run(store.join($('code').value.trim())); };
+    g.innerHTML = '<form><h2>ใส่รหัสห้อง</h2><p>ขอรหัสจากคนดูแลเว็บของห้อง ใส่ครั้งเดียวพอ</p><label>รหัสห้อง<input id="code" required autocomplete="off"></label><div class="row"><button type="button" id="out">ใช้บัญชีอื่น</button><button class="key">เข้าห้อง</button></div></form>';
+    g.firstChild.onsubmit = e => { e.preventDefault(); store.join($('code').value.trim()).catch(e => { console.error(e); toast(e.code === 'permission-denied' ? 'รหัสห้องไม่ถูกต้อง' : why(e)); }); };
   } else g.innerHTML = '<p>กำลังโหลดงานของห้อง</p>';
 }
 const on = {
-  state(s, me, note) { if (note) toast(note); if (me) S.me = me; gate(s); if (s === 'ready') { $('live').textContent = demo ? 'โหมดตัวอย่าง' : 'กำลังเชื่อมต่อ'; render(); } },
+  state(s, me) { if (me) S.me = me; gate(s); if (s === 'ready') { $('live').textContent = demo ? 'โหมดตัวอย่าง' : 'กำลังเชื่อมต่อ'; render(); } },
   tasks(t) { S.tasks = t; render(); },
   progress(p) { Object.assign(S, p); render(); },
   live(ok) { $('live').textContent = ok ? 'อัปเดตสด' : 'ออฟไลน์ กำลังเชื่อมต่อใหม่'; },

@@ -14,13 +14,14 @@ service cloud.firestore {
       return signedIn() && exists(/databases/$(db)/documents/members/$(request.auth.uid));
     }
     function validTask(t) {
-      return t.keys().hasOnly(['subject', 'title', 'detail', 'due', 'by', 'byName', 'createdAt'])
+      return t.keys().hasOnly(['subject', 'title', 'detail', 'due', 'by', 'byName', 'createdAt', 'photos'])
         && t.subject is string && t.subject.size() > 0 && t.subject.size() <= 40
         && t.title is string && t.title.size() > 0 && t.title.size() <= 120
         && t.detail is string && t.detail.size() <= 1000
         && t.due is string && t.due.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
         && t.by is string && t.byName is string && t.byName.size() <= 60
-        && t.createdAt is number;
+        && t.createdAt is number
+        && (!('photos' in t) || (t.photos is list && t.photos.size() <= 4));
     }
 
     // เข้าห้องได้เมื่อใส่รหัสห้องถูก
@@ -44,6 +45,18 @@ service cloud.firestore {
         && request.resource.data.by == resource.data.by
         && (resource.data.by == request.auth.uid || isAdmin());
       allow delete: if isMember() && (resource.data.by == request.auth.uid || isAdmin());
+
+      // รูปของงาน ย่อแล้วไม่เกิน 700 KB ต่อรูป คนที่แก้งานได้เท่านั้นที่ใส่หรือลบรูปได้
+      match /photos/{pid} {
+        allow read: if isMember();
+        allow create: if isMember()
+          && request.resource.data.keys().hasOnly(['data'])
+          && request.resource.data.data is bytes && request.resource.data.data.size() <= 716800
+          && pid in getAfter(/databases/$(db)/documents/tasks/$(id)).data.photos
+          && (getAfter(/databases/$(db)/documents/tasks/$(id)).data.by == request.auth.uid || isAdmin());
+        allow delete: if isMember()
+          && (get(/databases/$(db)/documents/tasks/$(id)).data.by == request.auth.uid || isAdmin());
+      }
     }
 
     // แต่ละคนติ๊กได้เฉพาะของตัวเอง ใช้นับว่าเสร็จกี่คน ไม่เก็บชื่อ
